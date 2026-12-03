@@ -942,8 +942,8 @@ define( \'WP_DEBUG_DISPLAY\', false );' ),
 			if ( 0 === strpos( $f->getFilename(), 'owsu-test-' ) ) {
 				continue;
 			}
-			if ( 'index.php' === $f->getFilename() && $f->getSize() < 200 && false !== strpos( (string) @file_get_contents( $f->getPathname() ), 'Silence' ) ) { // phpcs:ignore
-				continue;
+			if ( self::harmless_php( $f->getPathname(), $f->getSize() ) ) {
+				continue; // empty files and "Silence is golden" placeholders (WP All Import and others create them to block folder listing)
 			}
 			$items[] = 'uploads' . substr( $f->getPathname(), strlen( $u['dir'] ) ) . ' (' . size_format( $f->getSize() ) . ', ' . owum_date_ts( $f->getMTime() ) . ')';
 			if ( count( $items ) >= 100 ) {
@@ -955,6 +955,19 @@ define( \'WP_DEBUG_DISPLAY\', false );' ),
 			return self::r( 'ok', sprintf( /* translators: %s: number of files */ __( 'No PHP file found in uploads (%s files checked).', 'ondaweb-security' ), number_format_i18n( $n ) ), array(), array( 'files' => $n ) );
 		}
 		return self::r( 'crit', __( 'PHP files found in the uploads folder. Check them immediately.', 'ondaweb-security' ), $items );
+	}
+
+	/** A PHP file that runs nothing: empty, or only the PHP tag and comments. */
+	private static function harmless_php( $path, $size ) {
+		if ( 0 === (int) $size ) {
+			return true;
+		}
+		if ( $size > 400 ) {
+			return false;
+		}
+		$c = (string) @file_get_contents( $path ); // phpcs:ignore
+		$c = preg_replace( array( '#/\*.*?\*/#s', '#(//|\#)[^\n]*#', '#<\?php|<\?|\?>#i' ), '', $c );
+		return '' === trim( (string) $c );
 	}
 
 	public static function wpconfig_path() {
@@ -1410,6 +1423,11 @@ define( \'WP_DEBUG_DISPLAY\', false );' ),
 			)
 		);
 		$c = @stream_socket_client( 'ssl://' . $host . ':443', $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx ); // phpcs:ignore
+		$via = (string) get_site_option( 'owsu_loopback_via' );
+		if ( ! $c && $via ) {
+			// Server behind NAT: read the certificate through the local address (same name via SNI).
+			$c = @stream_socket_client( 'ssl://' . $via . ':443', $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $ctx ); // phpcs:ignore
+		}
 		if ( ! $c ) {
 			return self::r( 'info', sprintf( /* translators: 1: host and port, 2: error message */ __( 'Could not connect to %1$s (%2$s).', 'ondaweb-security' ), $host . ':443', $errstr ) );
 		}

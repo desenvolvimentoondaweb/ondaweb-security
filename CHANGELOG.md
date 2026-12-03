@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.5.6
+- "Arquivos PHP dentro de uploads" não acusa mais arquivos que não executam nada (vazios ou só com comentários, como os `index.php` que plugins criam para bloquear a listagem de pastas). Arquivos com código continuam sendo apontados.
+- Validade do certificado SSL: em servidores atrás de NAT, o certificado passa a ser lido pelo endereço local.
+
 ## 1.5.5
 - **Servidores atrás de NAT** (IP interno como 192.168.x.x), que não alcançam o próprio endereço público ("Connection timeout"): o plugin passa a acessar o site direto pelo endereço local (127.0.0.1 ou o IP do servidor), mantendo o domínio e o certificado. As verificações de segurança voltam a funcionar sem depender do navegador.
 - O mesmo desvio vale para as chamadas do próprio WordPress ao site, como o WP-Cron (rotina diária, envio dos relatórios) e a Saúde do site.
